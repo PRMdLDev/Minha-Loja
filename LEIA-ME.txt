@@ -1,0 +1,17 @@
+MINHA LOJA — como usar
+1. Abra index.html no navegador (duplo clique). Não precisa instalar nada.
+2. js/config.js: nome, WhatsApp (DDI+DDD+número), frete, entregas, cupons, desconto Pix, parcelas.
+3. js/products.js: produtos locais (reserva). Com o Google Planilhas ligado, edite tudo pela planilha (veja GUIA-GOOGLE-PLANILHA.txt).
+
+FOTOS DOS PRODUTOS (várias por produto)
+Em js/products.js, preencha a lista "fotos" de cada produto. A primeira é a principal:
+  fotos: ["img/frente.jpg", "https://site.com/foto2.png", "https://drive.google.com/file/d/ID_DO_ARQUIVO/view?usp=sharing"]
+- Arquivos locais: coloque em img/ e use "img/nome.jpg".
+- Google Drive: clique com o botão direito na foto > Compartilhar > "Qualquer pessoa com o link"
+  e cole o link de compartilhamento. A loja converte sozinha.
+- Qualquer outro link direto de imagem (.jpg, .png, .webp) também funciona.
+Se uma foto não carregar, o produto mostra o emoji/cor no lugar.
+
+Cores e fontes: css/style.css (variáveis no topo, em :root).
+Publicar: envie a pasta inteira para Netlify, Vercel, GitHub Pages ou sua hospedagem.
+Cupons de exemplo: BEMVINDO10 (10%) e LOJA20 (20%).

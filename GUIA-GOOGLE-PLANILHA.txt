@@ -1,0 +1,35 @@
+GUIA — LOGIN, PEDIDOS E CONFIGURAÇÕES PELO GOOGLE PLANILHAS
+
+PARTE 1 — Criar a planilha e o servidor (10 minutos, uma vez só)
+1. Acesse sheets.google.com e crie uma planilha em branco (nome: "Minha Loja").
+2. Menu Extensões > Apps Script. Apague o código que aparece e cole TODO o conteúdo de apps-script/Code.gs.
+3. Salve (ícone de disquete). No topo, escolha a função "setup" e clique em Executar.
+   Autorize quando o Google pedir (Avançado > Acessar projeto). Volte à planilha: as abas
+   Config, Produtos, Usuarios, Pedidos e Sessoes foram criadas com exemplos.
+4. Clique em Implantar > Nova implantação > ícone de engrenagem > "App da Web".
+   - Executar como: Eu
+   - Quem pode acessar: Qualquer pessoa
+   Clique em Implantar e copie o URL que termina em /exec.
+5. Abra js/config.js e cole o URL em API_URL: "https://script.google.com/macros/s/.../exec"
+6. Publique/abra o site. Pronto: aparece o botão de conta e tudo passa a vir da planilha.
+
+PARTE 2 — Como atualizar a loja SEM mexer no código (só editar a planilha)
+Aba Config (chave | valor): nome da loja, WhatsApp, textos do banner, frete, prazos, cupons,
+ desconto Pix, parcelas, SIM/NÃO para Pix/Cartão/Boleto, sua chave Pix, nome do favorecido e as
+ instruções de pagamento mostradas ao cliente. Alterou? Basta recarregar o site.
+Aba Produtos: uma linha por produto. Colunas:
+ ativo (SIM/NÃO) · estoque (0 some da loja; cai sozinho a cada venda) · fotos (links separados por ; ou uma por linha —
+ Google Drive com "Qualquer pessoa com o link", Dropbox ou qualquer link de imagem) ·
+ opcoes (ex.: Tamanho=P,M,G;Cor=Preto,Azul) · itens (destaques separados por |) ·
+ ficha (ex.: Material=Algodão;Peso=300 g). Para novo produto, copie uma linha e use um id diferente.
+Aba Pedidos: cada compra cai aqui. Mude statusPagamento (Pendente/Pago/Cancelado/Reembolsado),
+ statusPedido (Recebido/Em separação/Enviado/Entregue/Cancelado) e escreva o rastreio:
+ o cliente vê tudo em "Minha conta > Meus pedidos".
+
+IMPORTANTE
+- Depois de EDITAR o Code.gs: Implantar > Gerenciar implantações > lápis > Versão: Nova versão > Implantar
+  (o link continua o mesmo). Editar a planilha não exige isso.
+- Senhas são guardadas com hash (nunca em texto). Nunca guarde dados de cartão na planilha:
+  o cartão é cobrado por link de pagamento enviado pelo WhatsApp.
+- A planilha tem CPFs e telefones dos clientes: não compartilhe o arquivo com ninguém desnecessário.
+- Limite do Google: milhares de pedidos/mês funcionam bem; para volume muito maior, migre para um banco de dados.
