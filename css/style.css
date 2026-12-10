@@ -261,3 +261,5 @@ fieldset:disabled{display:none}
 .ck-done .btn-o{margin-bottom:.6rem}
 
 [hidden]{display:none!important}
+/* Produtos sem estoque: permanecem visíveis, mas não podem ser adicionados ao carrinho. */
+.qadd:disabled,.buy button:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}

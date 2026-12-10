@@ -105,11 +105,11 @@ function renderGrid() {
   $("#empty").hidden = l.length > 0;
   $("#grid").innerHTML = l.map((p) => `
     <article class="card">
-      <div class="badges">${p.antigo ? `<span class="badge off">-${Math.round((1 - p.preco / p.antigo) * 100)}%</span>` : ""}${p.novo ? `<span class="badge">Novo</span>` : ""}${p.estoque <= 10 ? `<span class="badge low">Últimas ${p.estoque}</span>` : ""}</div>
+      <div class="badges">${p.antigo ? `<span class="badge off">-${Math.round((1 - p.preco / p.antigo) * 100)}%</span>` : ""}${p.novo ? `<span class="badge">Novo</span>` : ""}${p.estoque <= 0 ? `<span class="badge low">Esgotado</span>` : p.estoque <= 10 ? `<span class="badge low">Últimas ${p.estoque}</span>` : ""}</div>
       <button class="heart ${favs.includes(p.id) ? "on" : ""}" data-fav="${p.id}" aria-label="Favoritar ${p.nome}">${ic("heart", 18)}</button>
       <button class="thumb" style="background:${p.cor}" data-open="${p.id}" aria-label="Ver ${p.nome}">${media(p, true)}</button>
       <span class="cat">${p.marca} · ${p.categoria}</span><h3 data-open="${p.id}">${p.nome}</h3>${stars(p)}
-      <div class="prow"><div>${priceHtml(p)}</div><button class="qadd" data-add="${p.id}" aria-label="Adicionar ${p.nome}">${ic("plus", 20)}</button></div>
+      <div class="prow"><div>${priceHtml(p)}</div><button class="qadd" data-add="${p.id}" aria-label="Adicionar ${p.nome}" ${p.estoque <= 0 ? "disabled" : ""}>${ic("plus", 20)}</button></div>
     </article>`).join("");
 }
 
@@ -134,8 +134,8 @@ function openModal(id) {
       <div class="meta2">${stars(p)}<span>SKU ${p.sku}</span><span>${p.estoque <= 10 ? `Restam ${p.estoque}` : `${p.estoque} em estoque`}</span></div>
       ${priceHtml(p)}<p class="parc">ou ${CONFIG.parcelasMax}x de ${brl(p.preco / CONFIG.parcelasMax)} sem juros</p>
       ${op}
-      <div class="buy"><div class="qty"><button data-q="-1" aria-label="Diminuir">${ic("minus", 16)}</button><span id="mqty">1</span><button data-q="1" aria-label="Aumentar">${ic("plus", 16)}</button></div>
-        <button class="btn dark" data-m="add">${ic("bag", 18)} Adicionar</button><button class="btn full" data-m="buy">Comprar agora</button></div>
+      <div class="buy"><div class="qty"><button data-q="-1" aria-label="Diminuir" ${p.estoque <= 0 ? "disabled" : ""}>${ic("minus", 16)}</button><span id="mqty">1</span><button data-q="1" aria-label="Aumentar" ${p.estoque <= 0 ? "disabled" : ""}>${ic("plus", 16)}</button></div>
+        <button class="btn dark" data-m="add" ${p.estoque <= 0 ? "disabled" : ""}>${ic("bag", 18)} ${p.estoque <= 0 ? "Esgotado" : "Adicionar"}</button><button class="btn full" data-m="buy" ${p.estoque <= 0 ? "disabled" : ""}>Comprar agora</button></div>
       <div class="sec-row"><button class="btn-o ${favs.includes(p.id) ? "on" : ""}" id="favM" data-m="fav">${ic("heart", 16)} Favoritar</button><button class="btn-o" data-m="share">${ic("share", 16)} Compartilhar</button></div>
       <div class="mini-perks"><div class="mp">${ic("truck", 20)}Envio para todo o Brasil</div><div class="mp">${ic("refresh", 20)}Troca em 7 dias</div><div class="mp">${ic("shield", 20)}${p.garantia || "Garantia da loja"}</div></div>
       <div class="tabs"><button class="on" data-tab="0">Descrição</button><button data-tab="1">Especificações</button><button data-tab="2">Entrega e troca</button></div>
@@ -161,6 +161,7 @@ document.addEventListener("click", (e) => {
   if (d.q) { const q = $("#mqty"); q.textContent = Math.min(G.p.estoque, Math.max(1, +q.textContent + +d.q)); }
   if (d.tab) { document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".tp").forEach((x, i) => x.classList.toggle("on", i === +d.tab)); }
   if (d.m === "add" || d.m === "buy") {
+    if (G.p.estoque <= 0) return toast("Este produto está esgotado");
     const falta = Object.keys(G.p.opcoes || {}).find((k) => !G.sel[k]);
     if (falta) return toast(`Escolha: ${falta}`);
     addToCart(G.p.id, +$("#mqty").textContent, optStr(), d.m === "add");
@@ -174,6 +175,7 @@ function closeModal() { $("#modal").hidden = true; document.body.classList.remov
 
 /* ---------- Carrinho ---------- */
 function addToCart(id, n = 1, opt = "", msg = true) {
+  if (!find(id) || find(id).estoque <= 0) return toast("Este produto está esgotado");
   const k = id + "|" + opt;
   cart[k] = Math.min((cart[k] || 0) + n, find(id).estoque);
   saveCart(); if (msg) toast("Adicionado ao carrinho");
