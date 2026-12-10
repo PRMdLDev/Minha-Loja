@@ -44,6 +44,12 @@ function viewAuth(t) {
     const b = $("#authBtn"); b.disabled = true; b.textContent = "Aguarde…";
     try {
       const r = await API.post(reg ? "register" : "login", Object.fromEntries(new FormData(f)));
+      if (!reg && r.role === "admin" && r.adminToken) {
+        localStorage.setItem("adminTk", r.adminToken);
+        API.setTk("");
+        window.location.href = "admin.html";
+        return;
+      }
       API.setTk(r.token); USER = r.user; updAcc(); toast(`Olá, ${USER.nome.split(" ")[0]}!`);
       if (AFTER) { const fn = AFTER; closeAcc(); fn(); } else viewOrders();
     } catch (err) { $("#authErr").textContent = err.message; b.disabled = false; b.textContent = reg ? "Criar conta" : "Entrar"; }
