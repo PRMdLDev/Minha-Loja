@@ -90,6 +90,7 @@ async function finish() {
     btn.disabled = true; btn.textContent = "Enviando pedido…";
     try {
       R = await API.post("order", { itens, cupom: coupon, entrega: CK.ent, pagamento: d.pag, parcelas: +d.parcelas || 1, obs: d.obs || "", endereco, cliente: { nome: d.nome, email: d.email, tel: d.tel, cpf: d.cpf } });
+      try { await API.refreshStore(); renderGrid(); renderCart(); } catch {}
       if (USER && endereco && !(USER.endereco && USER.endereco.rua)) USER.endereco = endereco;
     } catch (err) { btn.disabled = false; btn.innerHTML = `${ic("lock", 16)} Confirmar pedido`; return toast(err.message); }
     btn.disabled = false;

@@ -1,4 +1,5 @@
 const $ = (s) => document.querySelector(s);
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__pwaInstallPrompt = e; });
 const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: CONFIG.moeda });
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -33,7 +34,15 @@ function init() {
   $("#logo").textContent = $("#ckLogo").textContent = CONFIG.nome;
   $("#heroTag").textContent = CONFIG.heroTag; $("#heroTitle").textContent = CONFIG.heroTitulo; $("#heroText").textContent = CONFIG.heroTexto;
   $("#perks").innerHTML = CONFIG.vantagens.map(([i, t, d]) => `<div class="perk"><i>${ic(i, 22)}</i><div><b>${t}</b><span>${d}</span></div></div>`).join("");
-  $("#footer").innerHTML = `<span>© ${new Date().getFullYear()} ${CONFIG.nome}. Todos os direitos reservados.</span><span><a href="mailto:${CONFIG.email}">${CONFIG.email}</a> · <a href="${CONFIG.instagram}" target="_blank" rel="noopener">Instagram</a></span>`;
+  const wa = String(CONFIG.whatsapp || "").replace(/\\D/g, "");
+  $("#footer").innerHTML = `<div class="footer-inner wrap">
+    <div class="footer-brand"><a class="footer-logo" href="#">${esc(CONFIG.nome)}</a><p>Uma experiência de compra simples, segura e feita para você.</p>
+      <div class="footer-social">${CONFIG.instagram ? `<a href="${esc(CONFIG.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ""}${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
+    </div>
+    <div class="footer-col"><b>Loja</b><a href="#produtos">Todos os produtos</a><a href="#produtos" data-new>Novidades</a><a href="#produtos" data-offer>Ofertas</a></div>
+    <div class="footer-col"><b>Atendimento</b><a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a>${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">Fale pelo WhatsApp</a>` : ""}<span>${esc(CONFIG.endereco || "Atendimento online")}</span></div>
+    <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(CONFIG.nome)}. Todos os direitos reservados.</span><span>Feito para comprar com tranquilidade.</span></div>
+  </div>`;
   const top3 = [...PRODUCTS].sort((a, b) => b.vendas - a.vendas).slice(0, 3);
   $("#heroArt").innerHTML = top3.map((p) => `<button class="tile" style="background:${p.cor}" data-open="${p.id}" aria-label="Ver ${p.nome}">${media(p)}<div class="meta">${p.nome}<span>${brl(p.preco)}</span></div></button>`).join("");
   $("#heroArt").onclick = (e) => { const o = e.target.closest("[data-open]"); if (o) openModal(+o.dataset.open); };
@@ -78,7 +87,7 @@ function init() {
   $("#applyCoupon").onclick = () => applyCoupon($("#coupon").value);
   $("#newsForm").onsubmit = (e) => { e.preventDefault(); e.target.reset(); toast("Pronto! Você vai receber nossas novidades."); };
   $("#modal").onclick = (e) => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); };
-  document.onkeydown = (e) => { if (e.key === "Escape") { closeAll(); closeModal(); } };
+  document.onkeydown = (e) => { if (e.key === "Escape") { if (!$("#imageViewer").hidden) $("#imageViewer").hidden = true; closeAll(); closeModal(); if ($("#acc").hidden) document.body.classList.remove("lock"); } };
   addEventListener("scroll", () => $("#totop").hidden = scrollY < 600);
   $("#totop").onclick = () => scrollTo({ top: 0 });
   $("#goCheckout").onclick = openCheckout;
@@ -151,8 +160,22 @@ function showPhoto(i) {
   $("#gmain").innerHTML = `<span>${p.emoji}</span>${f[G.i] ? img(f[G.i], p.nome) : ""}`;
   document.querySelectorAll(".th").forEach((t, k) => t.classList.toggle("on", k === G.i));
 }
+function openImageViewer() {
+  const f = fotos(G.p); if (!f.length || !f[G.i]) return;
+  $("#viewerImage").src = f[G.i]; $("#imageViewer").hidden = false; document.body.classList.add("lock");
+}
+function moveViewer(delta) {
+  const f = fotos(G.p); if (!f.length) return;
+  showPhoto(G.i + delta); $("#viewerImage").src = f[G.i];
+}
+$("#imageViewer")?.addEventListener("click", (e) => {
+  if (e.target.id === "imageViewer" || e.target.closest(".viewer-close")) { $("#imageViewer").hidden = true; if ($("#modal").hidden && $("#acc").hidden) document.body.classList.remove("lock"); }
+  if (e.target.closest(".viewer-prev")) moveViewer(-1);
+  if (e.target.closest(".viewer-next")) moveViewer(1);
+});
 document.addEventListener("click", (e) => {
   const m = $("#modal"); if (m.hidden || !m.contains(e.target)) return;
+  if (e.target.closest("#gmain img")) { openImageViewer(); return; }
   const t = e.target.closest("[data-g],[data-th],[data-opt],[data-q],[data-m],[data-tab]"); if (!t) return;
   const d = t.dataset;
   if (d.g) showPhoto(G.i + +d.g);

@@ -4,6 +4,15 @@ const API = {
   on: () => !!CONFIG.API_URL,
   tk: () => { try { return localStorage.getItem("tk") || ""; } catch { return ""; } },
   setTk: (t) => { try { t ? localStorage.setItem("tk", t) : localStorage.removeItem("tk"); } catch {} },
+  async refreshStore() {
+    if (!API.on()) return false;
+    const response = await fetch(CONFIG.API_URL + "?action=store", { cache: "no-store" });
+    const data = await response.json();
+    if (!data.ok) throw new Error(data.erro || "Não foi possível atualizar o catálogo.");
+    applyRemote(data);
+    try { localStorage.setItem("store", JSON.stringify(data)); } catch {}
+    return true;
+  },
   async post(action, data = {}) {
     let txt;
     try { txt = await (await fetch(CONFIG.API_URL, { method: "POST", body: JSON.stringify({ action, token: API.tk(), ...data }) })).text(); }

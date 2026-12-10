@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const state = { token: localStorage.getItem('adminTk') || '', orders: [], products: [], selectedOrder: null };
+  const state = { token: localStorage.getItem('adminTk') || '', orders: [], products: [], finance: null, selectedOrder: null };
   const money = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const api = async (action, data = {}) => {
@@ -21,9 +21,9 @@
   async function loadAll() {
     $('refreshBtn').disabled = true; $('refreshBtn').textContent = 'Carregando...';
     try {
-      const [d, p] = await Promise.all([api('adminDashboard'), api('adminProducts')]);
-      state.orders = d.pedidos || []; state.products = p.produtos || [];
-      renderDashboard(d); renderOrders(); renderProducts();
+      const [d, p, finance] = await Promise.all([api('adminDashboard'), api('adminProducts'), api('adminFinance')]);
+      state.orders = d.pedidos || []; state.products = p.produtos || []; state.finance = finance;
+      renderDashboard(d); renderOrders(); renderProducts(); renderFinance(finance);
     } catch (e) { if (/sessão|administrador|login/i.test(e.message)) { logout(false); } throw e; }
     finally { $('refreshBtn').disabled = false; $('refreshBtn').innerHTML = '↻ <span>Atualizar</span>'; }
   }
@@ -32,6 +32,32 @@
     $('statPending').textContent = d.resumo.pagamentosPendentes || 0; $('statProducts').textContent = d.resumo.totalProdutos || 0;
     $('statOut').textContent = d.resumo.semEstoque || 0; $('pendingNav').textContent = d.resumo.pagamentosPendentes || 0;
     const recent = state.orders.slice(0, 5); $('recentOrders').innerHTML = recent.length ? orderTable(recent, true) : '<div class="empty">Ainda não há pedidos registrados.</div>';
+  }
+  function renderFinance(f) {
+    const r = f.resumo || {};
+    $('finRevenue').textContent = money(r.faturamento || 0);
+    $('finPending').textContent = money(r.valorPendente || 0);
+    $('finPendingCount').textContent = r.pendentes || 0;
+    $('finExpenses').textContent = money(r.despesas || 0);
+    $('finResult').textContent = money(r.resultado || 0);
+    $('finPaidCount').textContent = r.pedidosPagos || 0; $('finCancelledCount').textContent = r.cancelados || 0;
+    const list = f.despesas || [];
+    $('expensesTable').innerHTML = list.length ? `<table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(x.data)}</td><td><b>${esc(x.descricao)}</b></td><td>${esc(x.categoria)}</td><td><b>${money(x.valor)}</b></td><td><button class="table-action danger-action" data-delete-expense="${esc(x.id)}">Excluir</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nenhuma despesa registrada até agora.</div>';
+  }
+  async function addExpense(e) {
+    e.preventDefault();
+    const btn = $('expenseForm').querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Salvando...';
+    try {
+      await api('adminAddExpense', { descricao: $('expenseDescription').value.trim(), categoria: $('expenseCategory').value, data: $('expenseDate').value, valor: Number($('expenseValue').value) });
+      $('expenseForm').reset(); $('expenseDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+      await loadAll(); notify('Despesa registrada.');
+    } catch (err) { notify(err.message, true); }
+    finally { btn.disabled = false; btn.textContent = '＋ Registrar despesa'; }
+  }
+  async function deleteExpense(id) {
+    if (!confirm('Deseja excluir este lançamento de despesa?')) return;
+    try { await api('adminDeleteExpense', { id }); await loadAll(); notify('Despesa excluída.'); }
+    catch (err) { notify(err.message, true); }
   }
   function orderTable(items, compact = false) {
     return `<table><thead><tr><th>Pedido</th><th>Cliente</th><th>Data</th><th>Total</th><th>Pagamento</th><th>Entrega</th><th></th></tr></thead><tbody>${items.map(o => `<tr><td><b>${esc(o.pedido)}</b></td><td>${esc(o.cliente || 'Cliente')}</td><td>${esc(o.data || '—')}</td><td><b>${money(o.total)}</b></td><td>${pill(o.statusPagamento)}</td><td>${pill(o.statusPedido)}</td><td><button class="table-action" data-order="${esc(o.pedido)}">Detalhes</button></td></tr>`).join('')}</tbody></table>`;
@@ -90,8 +116,8 @@
   function navigate(page) {
     document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${page}`));
     document.querySelectorAll('.nav-link').forEach(el => el.classList.toggle('active', el.dataset.page === page));
-    $('pageTitle').textContent = ({inicio:'Visão geral',pedidos:'Pedidos',produtos:'Produtos'})[page] || 'Painel'; document.body.classList.remove('menu-open');
-    if (page === 'pedidos') renderOrders(); if (page === 'produtos') renderProducts();
+    $('pageTitle').textContent = ({inicio:'Visão geral',pedidos:'Pedidos',produtos:'Produtos',financeiro:'Financeiro'})[page] || 'Painel'; document.body.classList.remove('menu-open');
+    if (page === 'pedidos') renderOrders(); if (page === 'produtos') renderProducts(); if (page === 'financeiro' && state.finance) renderFinance(state.finance);
   }
   function logout(callApi = true) { if (callApi && state.token) api('adminLogout').catch(() => {}); state.token = ''; localStorage.removeItem('adminTk'); showLogin(); }
   $('loginForm').addEventListener('submit', async e => {
@@ -109,6 +135,9 @@
   $('ordersTable').addEventListener('click', e => { const b = e.target.closest('[data-order]'); if (b) openOrder(b.dataset.order); }); $('recentOrders').addEventListener('click', e => { const b = e.target.closest('[data-order]'); if (b) openOrder(b.dataset.order); });
   $('saveOrderBtn').addEventListener('click', saveOrder); $('newProductBtn').addEventListener('click', () => editProduct(null)); $('productForm').addEventListener('submit', saveProduct);
   $('productsGrid').addEventListener('click', e => { const edit = e.target.closest('[data-edit-product]'), toggle = e.target.closest('[data-toggle-product]'); if (edit) editProduct(edit.dataset.editProduct); if (toggle) toggleProduct(toggle.dataset.toggleProduct); });
+  $('expenseForm').addEventListener('submit', addExpense);
+  $('expensesTable').addEventListener('click', e => { const b = e.target.closest('[data-delete-expense]'); if (b) deleteExpense(b.dataset.deleteExpense); });
+  $('expenseDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).close()));
   $('dateLabel').textContent = new Intl.DateTimeFormat('pt-BR', { weekday:'long', day:'numeric', month:'long' }).format(new Date()).toUpperCase();
   if (state.token) { showApp(); loadAll().catch(e => notify(e.message, true)); }

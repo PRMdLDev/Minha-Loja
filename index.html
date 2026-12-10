@@ -2,7 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d5b43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Minha Loja">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Minha Loja</title>
 <meta name="description" content="Loja online com entrega para todo o Brasil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -74,7 +81,7 @@
     <form id="newsForm"><input type="email" placeholder="Seu melhor e-mail" required aria-label="E-mail"><button class="btn">Quero receber</button></form>
   </div>
 </section>
-<footer class="wrap footer" id="footer"></footer>
+<footer class="footer" id="footer"></footer>
 
 <div class="overlay" id="overlay" hidden></div>
 <aside class="drawer" id="drawer" aria-label="Carrinho" aria-hidden="true">
@@ -91,6 +98,12 @@
 
 <div class="pm" id="modal" role="dialog" aria-modal="true" hidden></div>
 <div class="pm" id="acc" role="dialog" aria-modal="true" aria-label="Minha conta" hidden></div>
+<div class="image-viewer" id="imageViewer" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+  <button class="viewer-close" type="button" aria-label="Fechar imagem">×</button>
+  <button class="viewer-prev" type="button" aria-label="Imagem anterior">‹</button>
+  <img id="viewerImage" alt="Imagem ampliada do produto">
+  <button class="viewer-next" type="button" aria-label="Próxima imagem">›</button>
+</div>
 
 <div class="ck" id="ck" hidden>
   <div class="ck-head"><div class="wrap">

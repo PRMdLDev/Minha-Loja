@@ -25,6 +25,7 @@
         <button class="nav-link active" data-page="inicio"><span>⌂</span> Visão geral</button>
         <button class="nav-link" data-page="pedidos"><span>▤</span> Pedidos <i id="pendingNav" class="nav-count">0</i></button>
         <button class="nav-link" data-page="produtos"><span>▦</span> Produtos</button>
+        <button class="nav-link" data-page="financeiro"><span>R$</span> Financeiro</button>
       </nav>
       <div class="sidebar-bottom"><div class="admin-mini"><span class="avatar">A</span><span><b>Administrador</b><small>Conta protegida</small></span></div><button id="logoutBtn" class="logout">↪ Sair da conta</button></div>
     </aside>
@@ -47,6 +48,27 @@
       </section>
       <section id="page-produtos" class="page hidden">
         <div class="panel"><div class="toolbar"><div><h3>Seus produtos</h3><p class="muted">Edite informações, imagens e disponibilidade.</p></div><div class="filters"><input id="productSearch" class="search" placeholder="Buscar produto..."><button id="newProductBtn" class="btn primary">＋ Novo produto</button></div></div><div id="productsGrid" class="products-grid"></div></div>
+      </section>
+      <section id="page-financeiro" class="page hidden">
+        <div class="finance-intro"><div><p class="eyebrow">CONTROLE FINANCEIRO</p><h2>Financeiro da loja</h2><p class="muted">Acompanhe pagamentos confirmados, valores pendentes e despesas lançadas manualmente.</p></div></div>
+        <div class="stats-grid finance-stats">
+          <article class="stat-card"><span class="stat-icon green">R$</span><p>Faturamento recebido</p><strong id="finRevenue">—</strong><small>Somente pedidos marcados como pagos</small></article>
+          <article class="stat-card"><span class="stat-icon amber">◷</span><p>A receber</p><strong id="finPending">—</strong><small><span id="finPendingCount">0</span> pedidos pendentes</small></article>
+          <article class="stat-card"><span class="stat-icon blue">−</span><p>Despesas lançadas</p><strong id="finExpenses">—</strong><small>Despesas cadastradas manualmente</small></article>
+          <article class="stat-card"><span class="stat-icon purple">=</span><p>Resultado parcial</p><strong id="finResult">—</strong><small>Recebido menos despesas cadastradas</small></article>
+        </div>
+        <div class="finance-detail-strip"><span><b id="finPaidCount">0</b> pedidos pagos</span><span><b id="finCancelledCount">0</b> cancelados ou reembolsados</span></div>
+        <div class="panel"><div class="panel-head"><div><h3>Registrar uma despesa</h3><p class="muted">Frete operacional, embalagem, publicidade, serviços e outros custos.</p></div></div>
+          <form id="expenseForm" class="expense-form">
+            <label>Descrição<input id="expenseDescription" required maxlength="120" placeholder="Ex.: compra de embalagens"></label>
+            <label>Categoria<select id="expenseCategory"><option>Operacional</option><option>Estoque / fornecedores</option><option>Frete</option><option>Marketing</option><option>Taxas e serviços</option><option>Outros</option></select></label>
+            <label>Data<input id="expenseDate" type="date" required></label>
+            <label>Valor (R$)<input id="expenseValue" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
+            <button class="btn primary" type="submit">＋ Registrar despesa</button>
+          </form>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Despesas registradas</h3><p class="muted">Os lançamentos ficam salvos na planilha.</p></div></div><div id="expensesTable" class="table-wrap"></div></div>
+        <p class="finance-note">O resultado é um controle gerencial simplificado, não substitui a contabilidade. Pedidos pendentes não entram no faturamento recebido.</p>
       </section>
       <footer class="footer">Painel administrativo · Dados sincronizados com sua loja</footer>
     </main>

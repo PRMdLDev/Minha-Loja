@@ -6,6 +6,8 @@ async function initAccount() {
   const b = $("#accBtn");
   $("#acc").onclick = (e) => {
     if (e.target.id === "acc" || e.target.closest("[data-aclose]")) return closeAcc();
+    const install = e.target.closest("[data-install-app]");
+    if (install) return installApp();
     const t = e.target.closest("[data-atab]"); if (!t) return; const v = t.dataset.atab;
     if (v === "sair") logout(); else if (v === "pedidos") viewOrders(); else if (v === "perfil") viewProfile(); else viewAuth(v);
   };
@@ -78,7 +80,8 @@ function viewProfile() {
    <label class="f">Número<input name="num" value="${v("num")}"></label><label class="f">Complemento<input name="comp" value="${v("comp")}"></label>
    <label class="f">Bairro<input name="bairro" value="${v("bairro")}"></label><label class="f">Cidade<input name="cidade" value="${v("cidade")}"></label>
    <label class="f">UF<input name="uf" maxlength="2" value="${v("uf")}" style="text-transform:uppercase"></label></div>
-   <p class="err" id="authErr" role="alert"></p><button class="btn full" id="authBtn">Salvar dados</button></form>`);
+   <p class="err" id="authErr" role="alert"></p><button class="btn full" id="authBtn">Salvar dados</button></form>
+   <section class="install-card"><div><b>Instale nosso aplicativo</b><p class="muted">Acesse a loja mais rápido pela tela inicial do seu celular ou computador.</p><small id="installStatus" class="muted"></small></div><button type="button" class="btn install-btn" data-install-app>Instalar</button></section>`);
   $("#profForm").onsubmit = async (e) => {
     e.preventDefault(); const f = e.target; f.cpf.setCustomValidity(cpfOk(f.cpf.value) ? "" : "CPF inválido");
     if (!f.checkValidity()) return f.reportValidity();
@@ -88,4 +91,24 @@ function viewProfile() {
       USER = r.user; toast("Dados salvos"); viewProfile();
     } catch (err) { $("#authErr").textContent = err.message; b.disabled = false; }
   };
+}
+
+async function installApp() {
+  const status = $("#installStatus");
+  if (window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true) {
+    if (status) status.textContent = "O aplicativo já está instalado neste dispositivo.";
+    return;
+  }
+  const promptEvent = window.__pwaInstallPrompt;
+  if (promptEvent) {
+    promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    window.__pwaInstallPrompt = null;
+    if (status) status.textContent = choice?.outcome === "accepted" ? "Instalação iniciada." : "Instalação não concluída. Você pode tentar novamente pelo menu do navegador.";
+    return;
+  }
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (status) status.textContent = isIOS
+    ? "No Safari: toque em Compartilhar e escolha “Adicionar à Tela de Início”."
+    : "Se a opção não aparecer, abra o menu do navegador e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.";
 }
