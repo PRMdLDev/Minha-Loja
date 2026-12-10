@@ -26,6 +26,7 @@
         <button class="nav-link" data-page="pedidos"><span>▤</span> Pedidos <i id="pendingNav" class="nav-count">0</i></button>
         <button class="nav-link" data-page="produtos"><span>▦</span> Produtos</button>
         <button class="nav-link" data-page="financeiro"><span>R$</span> Financeiro</button>
+        <button class="nav-link" data-page="clientes"><span>♙</span> Clientes</button>
       </nav>
       <div class="sidebar-bottom"><div class="admin-mini"><span class="avatar">A</span><span><b>Administrador</b><small>Conta protegida</small></span></div><button id="logoutBtn" class="logout">↪ Sair da conta</button></div>
     </aside>
@@ -44,7 +45,7 @@
         <section class="panel quick-panel"><div><h3>Atalhos rápidos</h3><p class="muted">Acesse as tarefas mais comuns.</p></div><div class="quick-actions"><button class="quick-action" data-go="pedidos"><span>▤</span><b>Conferir pedidos</b><small>Ver compras e pagamentos</small></button><button class="quick-action" data-go="produtos"><span>＋</span><b>Gerenciar produtos</b><small>Editar preços, fotos e estoque</small></button></div></section>
       </section>
       <section id="page-pedidos" class="page hidden">
-        <div class="panel"><div class="toolbar"><div><h3>Todos os pedidos</h3><p class="muted">Consulte compras e atualize o andamento.</p></div><div class="filters"><input id="orderSearch" class="search" placeholder="Buscar pedido ou cliente..."><select id="orderFilter"><option value="todos">Todos os status</option><option value="Pendente">Pagamento pendente</option><option value="Pago">Pago</option><option value="Recebido">Recebido</option><option value="Em separação">Em separação</option><option value="Enviado">Enviado</option><option value="Entregue">Entregue</option><option value="Cancelado">Cancelado</option></select></div></div><div id="ordersTable" class="table-wrap"></div></div>
+        <div class="panel"><div class="toolbar"><div><h3>Todos os pedidos</h3><p class="muted">Consulte compras e atualize o andamento.</p></div><div class="filters"><input id="orderSearch" class="search" placeholder="Buscar pedido ou cliente..."><select id="orderFilter"><option value="todos">Todos os pedidos</option><option value="novos">Novos pedidos</option><option value="Pago">Pagos</option><option value="rota">Em rota de entrega</option><option value="Entregue">Entregues</option><option value="Pendente">Pendentes</option><option value="devolucoes">Devoluções</option><option value="Cancelamento solicitado">Cancelamentos solicitados</option><option value="Cancelado">Cancelados</option></select></div></div><div id="ordersTable" class="table-wrap"></div></div>
       </section>
       <section id="page-produtos" class="page hidden">
         <div class="panel"><div class="toolbar"><div><h3>Seus produtos</h3><p class="muted">Edite informações, imagens e disponibilidade.</p></div><div class="filters"><input id="productSearch" class="search" placeholder="Buscar produto..."><button id="newProductBtn" class="btn primary">＋ Novo produto</button></div></div><div id="productsGrid" class="products-grid"></div></div>
@@ -70,6 +71,9 @@
         <div class="panel"><div class="panel-head"><div><h3>Despesas registradas</h3><p class="muted">Os lançamentos ficam salvos na planilha.</p></div></div><div id="expensesTable" class="table-wrap"></div></div>
         <p class="finance-note">O resultado é um controle gerencial simplificado, não substitui a contabilidade. Pedidos pendentes não entram no faturamento recebido.</p>
       </section>
+  <section id="page-clientes" class="page hidden">
+    <div class="panel"><div class="toolbar"><div><h3>Clientes cadastrados</h3><p class="muted">Dados, foto de perfil e histórico resumido dos clientes.</p></div><input id="customerSearch" class="search" placeholder="Buscar cliente..."></div><div id="customersGrid" class="customers-grid"></div></div>
+  </section>
       <footer class="footer">Painel administrativo · Dados sincronizados com sua loja</footer>
     </main>
   </div>

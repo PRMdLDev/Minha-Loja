@@ -63,13 +63,28 @@ const orderHtml = (o) => `<article class="ord"><div class="oh"><div><b>${esc(o.p
   <div class="sts"><span class="st ${stCls(o.statusPagamento)}">Pagamento: ${esc(o.statusPagamento)}</span><span class="st ${stCls(o.statusPedido)}">${esc(o.statusPedido)}</span></div>
   <pre>${esc(o.itens)}</pre><small class="muted">${esc(o.pagamento)}${o.pagamento === "Cartão de crédito" && o.parcelas > 1 ? ` em ${o.parcelas}x` : ""} · ${esc(o.entrega)}</small>
   ${o.rastreio ? `<div class="note">Código de rastreio: <b>${esc(o.rastreio)}</b></div>` : ""}
-  ${o.statusPagamento === "Pendente" ? payInfo(o.pagamento, o.total) : ""}</article>`;
+  ${o.statusPagamento === "Pendente" ? payInfo(o.pagamento, o.total) : ""}
+  ${/carn[eê]/i.test(o.pagamento || "") ? `<div class="installments" data-installments="${esc(o.pedido)}"><small>Carregando pagamentos do carnê…</small></div>` : ""}
+  ${!["Cancelado","Entregue","Enviado","Em rota de entrega","Devolvido","Cancelamento solicitado"].includes(o.statusPedido) ? `<button class="btn-o" type="button" data-cancel-order="${esc(o.pedido)}">Solicitar cancelamento</button>` : ""}
+  ${o.statusPedido === "Cancelamento solicitado" ? `<p class="note">Cancelamento solicitado. Aguardando confirmação da loja.</p>` : ""}</article>`;
 async function viewOrders() {
   $("#acc").innerHTML = accShell(head("pedidos") + `<div id="olist"><p class="muted">Carregando pedidos…</p></div>`);
   try {
     const r = await API.post("orders");
     $("#olist").innerHTML = r.pedidos.length ? r.pedidos.map(orderHtml).join("") : `<p class="cart-empty">Você ainda não fez pedidos.</p>`;
+    r.pedidos.filter(o => /carn[eê]/i.test(o.pagamento || "")).forEach(async o => {
+      try {
+        const pay = await API.post("installments", { pedido: o.pedido });
+        const el = document.querySelector(`[data-installments="${CSS.escape(o.pedido)}"]`);
+        if (el) el.innerHTML = pay.parcelas.length ? `<b>Pagamentos lançados pela loja</b>${pay.parcelas.map(x => `<p>Parcela ${esc(x.numero)} · ${brl(x.valor)} · ${esc(x.status)} ${x.dataPagamento ? "em "+esc(x.dataPagamento) : ""}</p>`).join("")}` : `<small>A loja ainda não lançou pagamentos neste carnê.</small>`;
+      } catch {}
+    });
   } catch (err) { $("#olist").innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+}
+async function requestCancel(id) {
+  if (!confirm("Deseja enviar uma solicitação de cancelamento para a loja? O pedido só será cancelado após a confirmação do administrador.")) return;
+  try { const r = await API.post("cancelOrder", { pedido:id }); toast(r.mensagem || "Solicitação enviada."); viewOrders(); }
+  catch (e) { toast(e.message); }
 }
 function viewProfile() {
   const a = USER.endereco || {}, v = (k) => esc(a[k] || "");
@@ -82,12 +97,27 @@ function viewProfile() {
    <label class="f">UF<input name="uf" maxlength="2" value="${v("uf")}" style="text-transform:uppercase"></label></div>
    <p class="err" id="authErr" role="alert"></p><button class="btn full" id="authBtn">Salvar dados</button></form>
    <section class="install-card"><div><b>Instale nosso aplicativo</b><p class="muted">Acesse a loja mais rápido pela tela inicial do seu celular ou computador.</p><small id="installStatus" class="muted"></small></div><button type="button" class="btn install-btn" data-install-app>Instalar</button></section>`);
+  let compressedPhoto = USER.fotoPerfil || "";
+  $("#profilePhoto").onchange = async (e) => {
+    const file=e.target.files?.[0]; if(!file) return;
+    if(!file.type.startsWith("image/")) { toast("Escolha uma imagem."); return; }
+    try {
+      const data=await new Promise((resolve,reject)=>{ const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(file); });
+      const img=await new Promise((resolve,reject)=>{ const im=new Image(); im.onload=()=>resolve(im); im.onerror=reject; im.src=data; });
+      const canvas=document.createElement("canvas"), scale=Math.min(1,320/Math.max(img.width,img.height));
+      canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale);
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      compressedPhoto=canvas.toDataURL("image/jpeg",0.62);
+      while(compressedPhoto.length>45000) compressedPhoto=canvas.toDataURL("image/jpeg",0.48);
+      $("#profilePreview").src=compressedPhoto; $("#profilePreview").style.display="block";
+    } catch { toast("Não foi possível processar essa imagem."); }
+  };
   $("#profForm").onsubmit = async (e) => {
     e.preventDefault(); const f = e.target; f.cpf.setCustomValidity(cpfOk(f.cpf.value) ? "" : "CPF inválido");
     if (!f.checkValidity()) return f.reportValidity();
     const d = Object.fromEntries(new FormData(f)), b = $("#authBtn"); b.disabled = true;
     try {
-      const r = await API.post("profile", { nome: d.nome, tel: d.tel, cpf: d.cpf, endereco: { cep: d.cep, rua: d.rua, num: d.num, comp: d.comp, bairro: d.bairro, cidade: d.cidade, uf: d.uf.toUpperCase() } });
+      const r = await API.post("profile", { nome: d.nome, tel: d.tel, cpf: d.cpf, fotoPerfil: compressedPhoto, endereco: { cep: d.cep, rua: d.rua, num: d.num, comp: d.comp, bairro: d.bairro, cidade: d.cidade, uf: d.uf.toUpperCase() } });
       USER = r.user; toast("Dados salvos"); viewProfile();
     } catch (err) { $("#authErr").textContent = err.message; b.disabled = false; }
   };

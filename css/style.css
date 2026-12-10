@@ -327,3 +327,9 @@ button,a,input,select,textarea{transition:background-color .2s ease,border-color
 .fgroup h3{display:flex;justify-content:space-between;align-items:center;font-size:1rem}
 .cl{padding:.65rem .8rem;font-size:.96rem}
 #resetFilters{justify-self:start;padding:.6rem 0}
+
+
+.profile-photo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;border:1px solid #e5e9e6;border-radius:12px;margin-bottom:12px}
+.profile-photo img{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eef1ef}
+.profile-photo .f{min-width:220px}.installments{margin-top:12px;padding:12px;background:#f5f8f5;border-radius:10px}
+.installments p{margin:6px 0;font-size:14px}

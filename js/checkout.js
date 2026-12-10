@@ -1,7 +1,7 @@
 // ===== CHECKOUT (3 etapas) =====
 let step = 0;
 const STEPS = ["Seus dados", "Entrega", "Pagamento"];
-const PAYS_ALL = () => [["Pix", "pix", `Aprovação imediata · ${CONFIG.descontoPix}% de desconto`], ["Cartão de crédito", "card", `Em até ${CONFIG.parcelasMax}x sem juros`], ["Boleto bancário", "barcode", "Vence em 3 dias úteis"]].filter((p) => !CONFIG.pagamentos || CONFIG.pagamentos.includes(p[0]));
+const PAYS_ALL = () => [["Pix", "pix", `Aprovação imediata · ${CONFIG.descontoPix}% de desconto`], ["Cartão de crédito", "card", `Em até ${CONFIG.parcelasMax}x sem juros`], ["Boleto bancário", "barcode", "Vence em 3 dias úteis"], ["Carnê", "receipt", "Pagamentos registrados pela loja na sua conta"]].filter((p) => !CONFIG.pagamentos || CONFIG.pagamentos.includes(p[0]));
 const mask = {
   cpf: (v) => v.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2"),
   tel: (v) => v.replace(/\D/g, "").slice(0, 11).replace(/^(\d{2})(\d)/, "($1) $2").replace(/(\d{4,5})(\d{4})$/, "$1-$2"),
@@ -77,7 +77,7 @@ function ckPrefill() {
 }
 function payInfo(m, total) {
   if (m === "Pix" && CONFIG.pixChave) return `<div class="pixbox"><b>Pague com Pix</b><p>${esc(CONFIG.instrucaoPix || "")}</p><div class="pixkey"><code>${esc(CONFIG.pixChave)}</code><button type="button" class="btn-o" data-copy="${esc(CONFIG.pixChave)}">Copiar chave</button></div>${CONFIG.pixNome ? `<small>Favorecido: ${esc(CONFIG.pixNome)}</small>` : ""}<small>Valor: <b>${brl(total)}</b></small></div>`;
-  const t = m === "Cartão de crédito" ? CONFIG.instrucaoCartao : m === "Boleto bancário" ? CONFIG.instrucaoBoleto : "";
+  const t = m === "Cartão de crédito" ? CONFIG.instrucaoCartao : m === "Boleto bancário" ? CONFIG.instrucaoBoleto : m === "Carnê" ? CONFIG.instrucaoCarne : "";
   return t ? `<div class="pixbox"><p>${esc(t)}</p></div>` : "";
 }
 async function finish() {

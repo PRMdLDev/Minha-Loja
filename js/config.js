@@ -11,7 +11,7 @@ const CONFIG = {
   // Planilha Google (produtos, preços, pagamento, login e pedidos). Deixe "" para o modo local.
   // Dados de Pix usados só no modo local (com a planilha, edite na aba Config)
   pixChave: "", pixTipo: "", pixTitular: "", pixCidade: "",
-  instrucoesPix: "", instrucoesCartao: "", instrucoesBoleto: "",
+  instrucoesPix: "", instrucoesCartao: "", instrucoesBoleto: "", instrucaoCarne: "Os pagamentos do carnê serão registrados pela loja e aparecerão na sua conta.",
   topo: "Frete grátis acima de R$ 199 · 5% off no Pix · Até 6x sem juros",
   heroTag: "Coleção nova",
   heroTitulo: "Tudo o que você precisa, em um só lugar.",

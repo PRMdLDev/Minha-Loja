@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const state = { token: localStorage.getItem('adminTk') || '', orders: [], products: [], finance: null, selectedOrder: null };
+  const state = { token: localStorage.getItem('adminTk') || '', orders: [], products: [], finance: null, customers: [], selectedOrder: null };
   const money = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const api = async (action, data = {}) => {
@@ -14,16 +14,16 @@
     return json;
   };
   const notify = (message, error = false) => { const n = $('notice'); n.textContent = message; n.className = `notice${error ? ' error' : ''}`; n.classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => n.classList.add('hidden'), 5000); };
-  const statusClass = (s) => ({'Pago':'pago','Entregue':'entregue','Pendente':'pendente','Recebido':'recebido','Em separação':'separacao','Enviado':'enviado','Cancelado':'cancelado','Reembolsado':'cancelado'}[s] || 'pendente');
+  const statusClass = (s) => ({'Pago':'pago','Entregue':'entregue','Pendente':'pendente','Recebido':'recebido','Em separação':'separacao','Enviado':'enviado','Em rota de entrega':'enviado','Cancelamento solicitado':'pendente','Devolução solicitada':'cancelado','Em devolução':'cancelado','Devolvido':'cancelado','Cancelado':'cancelado','Reembolsado':'cancelado'}[s] || 'pendente');
   const pill = (s) => `<span class="status s-${statusClass(s)}">${esc(s || '—')}</span>`;
   const showApp = () => { $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); };
   const showLogin = () => { $('appView').classList.add('hidden'); $('loginView').classList.remove('hidden'); };
   async function loadAll() {
     $('refreshBtn').disabled = true; $('refreshBtn').textContent = 'Carregando...';
     try {
-      const [d, p, finance] = await Promise.all([api('adminDashboard'), api('adminProducts'), api('adminFinance')]);
-      state.orders = d.pedidos || []; state.products = p.produtos || []; state.finance = finance;
-      renderDashboard(d); renderOrders(); renderProducts(); renderFinance(finance);
+      const [d, p, finance, customers] = await Promise.all([api('adminDashboard'), api('adminProducts'), api('adminFinance'), api('adminCustomers')]);
+      state.orders = d.pedidos || []; state.products = p.produtos || []; state.finance = finance; state.customers = customers.clientes || [];
+      renderDashboard(d); renderOrders(); renderProducts(); renderFinance(finance); renderCustomers();
     } catch (e) { if (/sessão|administrador|login/i.test(e.message)) { logout(false); } throw e; }
     finally { $('refreshBtn').disabled = false; $('refreshBtn').innerHTML = '↻ <span>Atualizar</span>'; }
   }
@@ -64,7 +64,7 @@
   }
   function renderOrders() {
     const q = ($('orderSearch')?.value || '').toLowerCase(), f = $('orderFilter')?.value || 'todos';
-    const list = state.orders.filter(o => (!q || `${o.pedido} ${o.cliente} ${o.email}`.toLowerCase().includes(q)) && (f === 'todos' || o.statusPagamento === f || o.statusPedido === f));
+    const list = state.orders.filter(o => (!q || `${o.pedido} ${o.cliente} ${o.email}`.toLowerCase().includes(q)) && (f === 'todos' || (f === 'novos' ? ['Recebido','Novo'].includes(o.statusPedido) : f === 'rota' ? ['Enviado','Em rota de entrega'].includes(o.statusPedido) : f === 'devolucoes' ? ['Devolução solicitada','Em devolução','Devolvido','Reembolsado'].includes(o.statusPedido) || o.statusPagamento === 'Reembolsado' : o.statusPagamento === f || o.statusPedido === f)));
     $('ordersTable').innerHTML = list.length ? orderTable(list) : '<div class="empty">Nenhum pedido encontrado.</div>';
   }
   function renderProducts() {
@@ -86,7 +86,7 @@
       <div class="detail-box wide"><small>Produtos</small><b>${esc(o.itens || '—').replace(/\n/g, '<br>')}</b></div>
       <div class="detail-box"><small>Subtotal</small><b>${money(o.subtotal)}</b></div><div class="detail-box"><small>Frete</small><b>${money(o.frete)}</b></div>
       <div class="detail-box"><small>Desconto</small><b>${money(o.desconto)}</b></div><div class="detail-box"><small>Total</small><b>${money(o.total)}</b></div>
-    </div><div class="edit-grid"><label>Status do pagamento<select id="editPayment"><option>Pendente</option><option>Pago</option><option>Cancelado</option><option>Reembolsado</option></select></label><label>Status do pedido<select id="editDelivery"><option>Recebido</option><option>Em separação</option><option>Enviado</option><option>Entregue</option><option>Cancelado</option></select></label><label class="span-2">Código de rastreio<input id="editTracking" placeholder="Cole o código de rastreio" value="${esc(o.rastreio || '')}"></label><label class="span-2">Observações internas<input id="editObs" placeholder="Anotações sobre o pedido" value="${esc(o.obs || '')}"></label></div>`;
+    </div><div class="edit-grid"><label>Status do pagamento<select id="editPayment"><option>Pendente</option><option>Pago</option><option>Cancelado</option><option>Reembolsado</option></select></label><label>Status do pedido<select id="editDelivery"><option>Recebido</option><option>Em separação</option><option>Enviado</option><option>Em rota de entrega</option><option>Entregue</option><option>Cancelamento solicitado</option><option>Cancelado</option><option>Devolução solicitada</option><option>Em devolução</option><option>Devolvido</option></select></label><label class="span-2">Código de rastreio<input id="editTracking" placeholder="Cole o código de rastreio" value="${esc(o.rastreio || '')}"></label><label class="span-2">Observações internas<input id="editObs" placeholder="Anotações sobre o pedido" value="${esc(o.obs || '')}"></label></div>${/carn[eê]/i.test(o.pagamento || "") ? `<div class="installment-admin"><h4>Lançar pagamento do carnê</h4><div class="edit-grid"><label>Número da parcela<input id="installmentNumber" placeholder="Ex.: 1/6"></label><label>Valor pago (R$)<input id="installmentValue" type="number" min="0.01" step="0.01"></label><label>Data do pagamento<input id="installmentDate" type="date"></label><label>Vencimento<input id="installmentDue" type="date"></label></div><button type="button" class="btn light" id="addInstallmentBtn">Registrar pagamento</button></div>` : ""}`;
     $('editPayment').value = o.statusPagamento || 'Pendente'; $('editDelivery').value = o.statusPedido || 'Recebido'; $('orderDialog').showModal();
   }
   async function saveOrder() {
@@ -113,11 +113,21 @@
     try { await api('adminSaveProduct', { produto: { id: p.id, nome: p.nome, marca: p.marca, sku: p.sku, categoria: p.categoria, preco: p.preco, antigo: p.antigo, estoque: p.estoque, ativo: p.ativo ? 'NÃO' : 'SIM', fotos: (p.fotos || []).join('\n'), descricao: p.desc, novo: p.novo ? 'SIM' : 'NÃO' } }); await loadAll(); notify('Disponibilidade do produto atualizada.'); }
     catch (e) { notify(e.message, true); }
   }
+  function renderCustomers() {
+    const q=($('customerSearch')?.value||'').toLowerCase();
+    const list=state.customers.filter(c=>`${c.nome} ${c.email} ${c.tel}`.toLowerCase().includes(q));
+    $('customersGrid').innerHTML=list.length?list.map(c=>`<article class="customer-card"><img src="${c.fotoPerfil||''}" alt="" onerror="this.style.display='none'"><div><h4>${esc(c.nome)}</h4><p>${esc(c.email)}</p><p>${esc(c.tel)} · CPF ${esc(c.cpf)}</p><small>${c.totalPedidos} pedidos · ${money(c.totalCompras)} em compras pagas</small></div></article>`).join(''):'<div class="empty">Nenhum cliente cadastrado.</div>';
+  }
+  async function addInstallmentPayment() {
+    const o=state.selectedOrder; if(!o) return;
+    try { await api('adminAddInstallmentPayment',{pedido:o.pedido,numero:$('installmentNumber').value.trim(),valor:Number($('installmentValue').value),dataPagamento:$('installmentDate').value,vencimento:$('installmentDue').value}); ['installmentNumber','installmentValue','installmentDate','installmentDue'].forEach(id=>$(id).value=''); notify('Pagamento do carnê lançado e disponível na conta do cliente.'); }
+    catch(e) { notify(e.message,true); }
+  }
   function navigate(page) {
     document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${page}`));
     document.querySelectorAll('.nav-link').forEach(el => el.classList.toggle('active', el.dataset.page === page));
-    $('pageTitle').textContent = ({inicio:'Visão geral',pedidos:'Pedidos',produtos:'Produtos',financeiro:'Financeiro'})[page] || 'Painel'; document.body.classList.remove('menu-open');
-    if (page === 'pedidos') renderOrders(); if (page === 'produtos') renderProducts(); if (page === 'financeiro' && state.finance) renderFinance(state.finance);
+    $('pageTitle').textContent = ({inicio:'Visão geral',pedidos:'Pedidos',produtos:'Produtos',financeiro:'Financeiro',clientes:'Clientes cadastrados'})[page] || 'Painel'; document.body.classList.remove('menu-open');
+    if (page === 'pedidos') renderOrders(); if (page === 'produtos') renderProducts(); if (page === 'financeiro' && state.finance) renderFinance(state.finance); if (page === 'clientes') renderCustomers();
   }
   function logout(callApi = true) { if (callApi && state.token) api('adminLogout').catch(() => {}); state.token = ''; localStorage.removeItem('adminTk'); showLogin(); }
   $('loginForm').addEventListener('submit', async e => {
@@ -131,9 +141,9 @@
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.go)));
   $('refreshBtn').addEventListener('click', () => loadAll().then(() => notify('Informações atualizadas.')).catch(e => notify(e.message, true)));
   $('logoutBtn').addEventListener('click', () => logout()); $('menuBtn').addEventListener('click', () => document.body.classList.toggle('menu-open'));
-  $('orderSearch').addEventListener('input', renderOrders); $('orderFilter').addEventListener('change', renderOrders); $('productSearch').addEventListener('input', renderProducts);
+  $('orderSearch').addEventListener('input', renderOrders); $('customerSearch')?.addEventListener('input',renderCustomers); $('orderFilter').addEventListener('change', renderOrders); $('productSearch').addEventListener('input', renderProducts);
   $('ordersTable').addEventListener('click', e => { const b = e.target.closest('[data-order]'); if (b) openOrder(b.dataset.order); }); $('recentOrders').addEventListener('click', e => { const b = e.target.closest('[data-order]'); if (b) openOrder(b.dataset.order); });
-  $('saveOrderBtn').addEventListener('click', saveOrder); $('newProductBtn').addEventListener('click', () => editProduct(null)); $('productForm').addEventListener('submit', saveProduct);
+  $('saveOrderBtn').addEventListener('click', saveOrder); $('orderDetails').addEventListener('click',e=>{if(e.target.id==='addInstallmentBtn') addInstallmentPayment();}); $('newProductBtn').addEventListener('click', () => editProduct(null)); $('productForm').addEventListener('submit', saveProduct);
   $('productsGrid').addEventListener('click', e => { const edit = e.target.closest('[data-edit-product]'), toggle = e.target.closest('[data-toggle-product]'); if (edit) editProduct(edit.dataset.editProduct); if (toggle) toggleProduct(toggle.dataset.toggleProduct); });
   $('expenseForm').addEventListener('submit', addExpense);
   $('expensesTable').addEventListener('click', e => { const b = e.target.closest('[data-delete-expense]'); if (b) deleteExpense(b.dataset.deleteExpense); });

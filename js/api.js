@@ -24,7 +24,7 @@ const API = {
 // Aplica configurações e produtos vindos da planilha por cima dos arquivos locais
 function applyRemote(r) {
   const c = r.config || {}, has = (k) => c[k] !== undefined && c[k] !== "";
-  ["nome", "topo", "heroTag", "heroTitulo", "heroTexto", "endereco", "instagram", "email", "pixChave", "pixNome", "instrucaoPix", "instrucaoCartao", "instrucaoBoleto"].forEach((k) => { if (has(k)) CONFIG[k] = String(c[k]); });
+  ["nome", "topo", "heroTag", "heroTitulo", "heroTexto", "endereco", "instagram", "email", "pixChave", "pixNome", "instrucaoPix", "instrucaoCartao", "instrucaoBoleto", "instrucaoCarne"].forEach((k) => { if (has(k)) CONFIG[k] = String(c[k]); });
   if (has("whatsapp")) CONFIG.whatsapp = String(c.whatsapp).replace(/\D/g, "");
   ["freteGratisAcima", "descontoPix", "parcelasMax"].forEach((k) => { if (has(k)) CONFIG[k] = +c[k]; });
   if (has("cupons")) CONFIG.cupons = Object.fromEntries(String(c.cupons).split(",").map((x) => x.split(":")).filter((x) => x[1]).map(([k, v]) => [k.trim().toUpperCase(), +v]));
@@ -32,7 +32,7 @@ function applyRemote(r) {
   pd.gratisAcima = CONFIG.freteGratisAcima; if (has("fretePadrao")) pd.preco = +c.fretePadrao; if (has("prazoPadrao")) pd.prazo = c.prazoPadrao;
   if (has("freteExpresso")) ex.preco = +c.freteExpresso; if (has("prazoExpresso")) ex.prazo = c.prazoExpresso;
   const on = (v) => v === undefined || !/^(n[aã]o|false|0|)$/i.test(String(v).trim());
-  CONFIG.pagamentos = [on(c.pagPix) && "Pix", on(c.pagCartao) && "Cartão de crédito", on(c.pagBoleto) && "Boleto bancário"].filter(Boolean);
+  CONFIG.pagamentos = [on(c.pagPix) && "Pix", on(c.pagCartao) && "Cartão de crédito", on(c.pagBoleto) && "Boleto bancário", on(c.pagCarne) && "Carnê"].filter(Boolean);
   if (r.produtos && r.produtos.length) PRODUCTS.splice(0, PRODUCTS.length, ...r.produtos);
 }
 async function boot() {
