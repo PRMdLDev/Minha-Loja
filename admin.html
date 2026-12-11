@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f7"><title>Administração | Minha Loja</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="manifest" href="manifest-admin.webmanifest"><link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
   <section id="loginView" class="login-wrap">
@@ -25,13 +25,12 @@
         <button class="nav-link active" data-page="inicio"><span>⌂</span> Visão geral</button>
         <button class="nav-link" data-page="pedidos"><span>▤</span> Pedidos <i id="pendingNav" class="nav-count">0</i></button>
         <button class="nav-link" data-page="produtos"><span>▦</span> Produtos</button>
-        <button class="nav-link" data-page="financeiro"><span>R$</span> Financeiro</button>
         <button class="nav-link" data-page="clientes"><span>♙</span> Clientes</button>
       </nav>
       <div class="sidebar-bottom"><div class="admin-mini"><span class="avatar">A</span><span><b>Administrador</b><small>Conta protegida</small></span></div><button id="logoutBtn" class="logout">↪ Sair da conta</button></div>
     </aside>
     <main class="main">
-      <header class="topbar"><button id="menuBtn" class="icon-btn menu-btn" aria-label="Abrir menu">☰</button><div><p class="eyebrow" id="dateLabel">PAINEL DA LOJA</p><h1 id="pageTitle">Visão geral</h1></div><button id="refreshBtn" class="btn light">↻ <span>Atualizar</span></button></header>
+      <header class="topbar"><button id="menuBtn" class="icon-btn menu-btn" aria-label="Abrir menu">☰</button><div><p class="eyebrow" id="dateLabel">PAINEL DA LOJA</p><h1 id="pageTitle">Visão geral</h1></div><div class="top-actions"><button id="installAdminBtn" class="btn install-btn" hidden>↓ <span>Instalar painel</span></button><button id="refreshBtn" class="btn light">↻ <span>Atualizar</span></button></div></header>
       <div id="notice" class="notice hidden" role="status"></div>
       <section id="page-inicio" class="page">
         <div class="welcome"><div><p class="eyebrow">RESUMO DA OPERAÇÃO</p><h2>Olá! Veja como está sua loja.</h2><p class="muted">Aqui você acompanha os pedidos e os produtos em um só lugar.</p></div><div class="welcome-icon">✦</div></div>
@@ -50,35 +49,15 @@
       <section id="page-produtos" class="page hidden">
         <div class="panel"><div class="toolbar"><div><h3>Seus produtos</h3><p class="muted">Edite informações, imagens e disponibilidade.</p></div><div class="filters"><input id="productSearch" class="search" placeholder="Buscar produto..."><button id="newProductBtn" class="btn primary">＋ Novo produto</button></div></div><div id="productsGrid" class="products-grid"></div></div>
       </section>
-      <section id="page-financeiro" class="page hidden">
-        <div class="finance-intro"><div><p class="eyebrow">CONTROLE FINANCEIRO</p><h2>Financeiro da loja</h2><p class="muted">Acompanhe pagamentos confirmados, valores pendentes e despesas lançadas manualmente.</p></div></div>
-        <div class="stats-grid finance-stats">
-          <article class="stat-card"><span class="stat-icon green">R$</span><p>Faturamento recebido</p><strong id="finRevenue">—</strong><small>Somente pedidos marcados como pagos</small></article>
-          <article class="stat-card"><span class="stat-icon amber">◷</span><p>A receber</p><strong id="finPending">—</strong><small><span id="finPendingCount">0</span> pedidos pendentes</small></article>
-          <article class="stat-card"><span class="stat-icon blue">−</span><p>Despesas lançadas</p><strong id="finExpenses">—</strong><small>Despesas cadastradas manualmente</small></article>
-          <article class="stat-card"><span class="stat-icon purple">=</span><p>Resultado parcial</p><strong id="finResult">—</strong><small>Recebido menos despesas cadastradas</small></article>
-        </div>
-        <div class="finance-detail-strip"><span><b id="finPaidCount">0</b> pedidos pagos</span><span><b id="finCancelledCount">0</b> cancelados ou reembolsados</span></div>
-        <div class="panel"><div class="panel-head"><div><h3>Registrar uma despesa</h3><p class="muted">Frete operacional, embalagem, publicidade, serviços e outros custos.</p></div></div>
-          <form id="expenseForm" class="expense-form">
-            <label>Descrição<input id="expenseDescription" required maxlength="120" placeholder="Ex.: compra de embalagens"></label>
-            <label>Categoria<select id="expenseCategory"><option>Operacional</option><option>Estoque / fornecedores</option><option>Frete</option><option>Marketing</option><option>Taxas e serviços</option><option>Outros</option></select></label>
-            <label>Data<input id="expenseDate" type="date" required></label>
-            <label>Valor (R$)<input id="expenseValue" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
-            <button class="btn primary" type="submit">＋ Registrar despesa</button>
-          </form>
-        </div>
-        <div class="panel"><div class="panel-head"><div><h3>Despesas registradas</h3><p class="muted">Os lançamentos ficam salvos na planilha.</p></div></div><div id="expensesTable" class="table-wrap"></div></div>
-        <p class="finance-note">O resultado é um controle gerencial simplificado, não substitui a contabilidade. Pedidos pendentes não entram no faturamento recebido.</p>
-      </section>
-  <section id="page-clientes" class="page hidden">
-    <div class="panel"><div class="toolbar"><div><h3>Clientes cadastrados</h3><p class="muted">Dados, foto de perfil e histórico resumido dos clientes.</p></div><input id="customerSearch" class="search" placeholder="Buscar cliente..."></div><div id="customersGrid" class="customers-grid"></div></div>
+      <section id="page-clientes" class="page hidden">
+    <div class="panel"><div class="toolbar"><div><h3>Clientes cadastrados</h3><p class="muted">Dados, foto de perfil e histórico resumido dos clientes.</p></div><input id="customerSearch" class="search" placeholder="Buscar cliente..."></div><div id="customersGrid" class="customers-list"></div></div>
   </section>
       <footer class="footer">Painel administrativo · Dados sincronizados com sua loja</footer>
     </main>
   </div>
 
   <dialog id="orderDialog" class="modal"><form method="dialog" class="modal-shell"><div class="modal-head"><div><p class="eyebrow">DETALHES DA COMPRA</p><h2 id="orderDialogTitle">Pedido</h2></div><button class="icon-btn close-btn" aria-label="Fechar">×</button></div><div id="orderDetails" class="modal-body"></div><div class="modal-actions"><button class="btn light" value="cancel">Fechar</button><button id="saveOrderBtn" class="btn primary" type="button">Salvar alterações</button></div></form></dialog>
+  <dialog id="customerDialog" class="modal customer-modal"><div class="modal-shell"><div class="modal-head"><div><p class="eyebrow">CADASTRO DO CLIENTE</p><h2 id="customerDialogTitle">Cliente</h2></div><button type="button" class="icon-btn" data-close="customerDialog" aria-label="Fechar">×</button></div><div id="customerDetails" class="modal-body"></div><div class="modal-actions"><button type="button" class="btn primary" data-close="customerDialog">Fechar</button></div></div></dialog>
   <dialog id="productDialog" class="modal"><form id="productForm" class="modal-shell"><div class="modal-head"><div><p class="eyebrow">CATÁLOGO DA LOJA</p><h2 id="productDialogTitle">Novo produto</h2></div><button type="button" class="icon-btn close-btn" data-close="productDialog" aria-label="Fechar">×</button></div><div class="modal-body form-grid">
     <input type="hidden" id="pId"><label class="span-2">Nome do produto<input id="pNome" required maxlength="120"></label><label>Marca<input id="pMarca"></label><label>SKU / Código<input id="pSku"></label><label>Categoria<input id="pCategoria"></label><label>Preço (R$)<input id="pPreco" type="number" min="0" step="0.01" required></label><label>Preço anterior (R$)<input id="pAntigo" type="number" min="0" step="0.01"></label><label>Quantidade em estoque<input id="pEstoque" type="number" min="0" step="1" required></label><label>Status<select id="pAtivo"><option value="SIM">Ativo</option><option value="NÃO">Inativo</option></select></label><label class="span-2">Links das imagens <small>Um link por linha. Use endereços públicos de imagens.</small><textarea id="pFotos" rows="3" placeholder="https://site.com/imagem.jpg"></textarea></label><label class="span-2">Descrição<textarea id="pDescricao" rows="3"></textarea></label><label class="check-label span-2"><input id="pNovo" type="checkbox"> Marcar como novidade</label>
   </div><div class="modal-actions"><button type="button" class="btn light" data-close="productDialog">Cancelar</button><button class="btn primary" type="submit">Salvar produto</button></div></form></dialog>

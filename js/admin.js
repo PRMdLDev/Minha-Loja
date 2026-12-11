@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const state = { token: localStorage.getItem('adminTk') || '', orders: [], products: [], finance: null, customers: [], selectedOrder: null };
+  const state = { token: localStorage.getItem('adminTk') || '', orders: [], products: [], customers: [], selectedOrder: null, installPrompt: null };
   const money = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const api = async (action, data = {}) => {
@@ -21,9 +21,9 @@
   async function loadAll() {
     $('refreshBtn').disabled = true; $('refreshBtn').textContent = 'Carregando...';
     try {
-      const [d, p, finance, customers] = await Promise.all([api('adminDashboard'), api('adminProducts'), api('adminFinance'), api('adminCustomers')]);
-      state.orders = d.pedidos || []; state.products = p.produtos || []; state.finance = finance; state.customers = customers.clientes || [];
-      renderDashboard(d); renderOrders(); renderProducts(); renderFinance(finance); renderCustomers();
+      const [d, p, customers] = await Promise.all([api('adminDashboard'), api('adminProducts'), api('adminCustomers')]);
+      state.orders = d.pedidos || []; state.products = p.produtos || []; state.customers = customers.clientes || [];
+      renderDashboard(d); renderOrders(); renderProducts(); renderCustomers();
     } catch (e) { if (/sessão|administrador|login/i.test(e.message)) { logout(false); } throw e; }
     finally { $('refreshBtn').disabled = false; $('refreshBtn').innerHTML = '↻ <span>Atualizar</span>'; }
   }
@@ -32,32 +32,6 @@
     $('statPending').textContent = d.resumo.pagamentosPendentes || 0; $('statProducts').textContent = d.resumo.totalProdutos || 0;
     $('statOut').textContent = d.resumo.semEstoque || 0; $('pendingNav').textContent = d.resumo.pagamentosPendentes || 0;
     const recent = state.orders.slice(0, 5); $('recentOrders').innerHTML = recent.length ? orderTable(recent, true) : '<div class="empty">Ainda não há pedidos registrados.</div>';
-  }
-  function renderFinance(f) {
-    const r = f.resumo || {};
-    $('finRevenue').textContent = money(r.faturamento || 0);
-    $('finPending').textContent = money(r.valorPendente || 0);
-    $('finPendingCount').textContent = r.pendentes || 0;
-    $('finExpenses').textContent = money(r.despesas || 0);
-    $('finResult').textContent = money(r.resultado || 0);
-    $('finPaidCount').textContent = r.pedidosPagos || 0; $('finCancelledCount').textContent = r.cancelados || 0;
-    const list = f.despesas || [];
-    $('expensesTable').innerHTML = list.length ? `<table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(x.data)}</td><td><b>${esc(x.descricao)}</b></td><td>${esc(x.categoria)}</td><td><b>${money(x.valor)}</b></td><td><button class="table-action danger-action" data-delete-expense="${esc(x.id)}">Excluir</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nenhuma despesa registrada até agora.</div>';
-  }
-  async function addExpense(e) {
-    e.preventDefault();
-    const btn = $('expenseForm').querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Salvando...';
-    try {
-      await api('adminAddExpense', { descricao: $('expenseDescription').value.trim(), categoria: $('expenseCategory').value, data: $('expenseDate').value, valor: Number($('expenseValue').value) });
-      $('expenseForm').reset(); $('expenseDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
-      await loadAll(); notify('Despesa registrada.');
-    } catch (err) { notify(err.message, true); }
-    finally { btn.disabled = false; btn.textContent = '＋ Registrar despesa'; }
-  }
-  async function deleteExpense(id) {
-    if (!confirm('Deseja excluir este lançamento de despesa?')) return;
-    try { await api('adminDeleteExpense', { id }); await loadAll(); notify('Despesa excluída.'); }
-    catch (err) { notify(err.message, true); }
   }
   function orderTable(items, compact = false) {
     return `<table><thead><tr><th>Pedido</th><th>Cliente</th><th>Data</th><th>Total</th><th>Pagamento</th><th>Entrega</th><th></th></tr></thead><tbody>${items.map(o => `<tr><td><b>${esc(o.pedido)}</b></td><td>${esc(o.cliente || 'Cliente')}</td><td>${esc(o.data || '—')}</td><td><b>${money(o.total)}</b></td><td>${pill(o.statusPagamento)}</td><td>${pill(o.statusPedido)}</td><td><button class="table-action" data-order="${esc(o.pedido)}">Detalhes</button></td></tr>`).join('')}</tbody></table>`;
@@ -114,9 +88,17 @@
     catch (e) { notify(e.message, true); }
   }
   function renderCustomers() {
-    const q=($('customerSearch')?.value||'').toLowerCase();
-    const list=state.customers.filter(c=>`${c.nome} ${c.email} ${c.tel}`.toLowerCase().includes(q));
-    $('customersGrid').innerHTML=list.length?list.map(c=>`<article class="customer-card"><img src="${c.fotoPerfil||''}" alt="" onerror="this.style.display='none'"><div><h4>${esc(c.nome)}</h4><p>${esc(c.email)}</p><p>${esc(c.tel)} · CPF ${esc(c.cpf)}</p><small>${c.totalPedidos} pedidos · ${money(c.totalCompras)} em compras pagas</small></div></article>`).join(''):'<div class="empty">Nenhum cliente cadastrado.</div>';
+    const q = ($('customerSearch')?.value || '').toLowerCase();
+    const list = state.customers.filter(c => `${c.nome} ${c.email} ${c.tel} ${c.cpf}`.toLowerCase().includes(q));
+    $('customersGrid').innerHTML = list.length ? `<div class="customer-table-wrap"><table class="customer-table"><thead><tr><th>Cliente</th><th>Contato</th><th>CPF</th><th>Cadastro</th><th>Pedidos</th><th></th></tr></thead><tbody>${list.map(c => `<tr><td><div class="customer-ident"><img src="${esc(c.fotoPerfil || '')}" alt="" onerror="this.style.display='none'"><div><b>${esc(c.nome)}</b><small>${esc(c.email)}</small></div></div></td><td>${esc(c.tel || '—')}</td><td>${esc(c.cpf || '—')}</td><td>${esc(c.criado || '—')}</td><td>${Number(c.totalPedidos || 0)}</td><td><button class="table-action" data-customer="${esc(c.id)}">Ver dados</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nenhum cliente cadastrado.</div>';
+  }
+  function openCustomer(id) {
+    const c = state.customers.find(x => String(x.id) === String(id)); if (!c) return;
+    const e = c.endereco || {};
+    const address = [e.rua, e.num, e.comp, e.bairro, e.cidade, e.uf, e.cep].filter(Boolean).join(', ') || e.texto || 'Não informado';
+    $('customerDialogTitle').textContent = c.nome || 'Cliente';
+    $('customerDetails').innerHTML = `<div class="customer-profile-head"><img src="${esc(c.fotoPerfil || '')}" alt="" onerror="this.style.display='none'"><div><h3>${esc(c.nome)}</h3><p>${esc(c.email)}</p><span>${Number(c.totalPedidos || 0)} pedidos cadastrados</span></div></div><div class="customer-detail-grid"><div class="detail-box"><small>E-mail</small><b>${esc(c.email || '—')}</b></div><div class="detail-box"><small>Telefone</small><b>${esc(c.tel || '—')}</b></div><div class="detail-box"><small>CPF</small><b>${esc(c.cpf || '—')}</b></div><div class="detail-box"><small>Data de cadastro</small><b>${esc(c.criado || '—')}</b></div><div class="detail-box wide"><small>Endereço cadastrado</small><b>${esc(address)}</b></div><div class="detail-box"><small>Total de pedidos</small><b>${Number(c.totalPedidos || 0)}</b></div><div class="detail-box"><small>Compras pagas</small><b>${money(c.totalCompras || 0)}</b></div></div>`;
+    $('customerDialog').showModal();
   }
   async function addInstallmentPayment() {
     const o=state.selectedOrder; if(!o) return;
@@ -126,8 +108,8 @@
   function navigate(page) {
     document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${page}`));
     document.querySelectorAll('.nav-link').forEach(el => el.classList.toggle('active', el.dataset.page === page));
-    $('pageTitle').textContent = ({inicio:'Visão geral',pedidos:'Pedidos',produtos:'Produtos',financeiro:'Financeiro',clientes:'Clientes cadastrados'})[page] || 'Painel'; document.body.classList.remove('menu-open');
-    if (page === 'pedidos') renderOrders(); if (page === 'produtos') renderProducts(); if (page === 'financeiro' && state.finance) renderFinance(state.finance); if (page === 'clientes') renderCustomers();
+    $('pageTitle').textContent = ({inicio:'Visão geral',pedidos:'Pedidos',produtos:'Produtos',clientes:'Clientes'})[page] || 'Painel'; document.body.classList.remove('menu-open');
+    if (page === 'pedidos') renderOrders(); if (page === 'produtos') renderProducts(); if (page === 'clientes') renderCustomers();
   }
   function logout(callApi = true) { if (callApi && state.token) api('adminLogout').catch(() => {}); state.token = ''; localStorage.removeItem('adminTk'); showLogin(); }
   $('loginForm').addEventListener('submit', async e => {
@@ -145,10 +127,12 @@
   $('ordersTable').addEventListener('click', e => { const b = e.target.closest('[data-order]'); if (b) openOrder(b.dataset.order); }); $('recentOrders').addEventListener('click', e => { const b = e.target.closest('[data-order]'); if (b) openOrder(b.dataset.order); });
   $('saveOrderBtn').addEventListener('click', saveOrder); $('orderDetails').addEventListener('click',e=>{if(e.target.id==='addInstallmentBtn') addInstallmentPayment();}); $('newProductBtn').addEventListener('click', () => editProduct(null)); $('productForm').addEventListener('submit', saveProduct);
   $('productsGrid').addEventListener('click', e => { const edit = e.target.closest('[data-edit-product]'), toggle = e.target.closest('[data-toggle-product]'); if (edit) editProduct(edit.dataset.editProduct); if (toggle) toggleProduct(toggle.dataset.toggleProduct); });
-  $('expenseForm').addEventListener('submit', addExpense);
-  $('expensesTable').addEventListener('click', e => { const b = e.target.closest('[data-delete-expense]'); if (b) deleteExpense(b.dataset.deleteExpense); });
-  $('expenseDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+  $('customersGrid').addEventListener('click', e => { const b = e.target.closest('[data-customer]'); if (b) openCustomer(b.dataset.customer); });
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).close()));
   $('dateLabel').textContent = new Intl.DateTimeFormat('pt-BR', { weekday:'long', day:'numeric', month:'long' }).format(new Date()).toUpperCase();
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.installPrompt = e; $('installAdminBtn').hidden = false; });
+  $('installAdminBtn').addEventListener('click', async () => { if (!state.installPrompt) { notify('Para instalar, abra o painel em um navegador compatível e use a opção “Instalar aplicativo” do menu do navegador.'); return; } state.installPrompt.prompt(); await state.installPrompt.userChoice; state.installPrompt = null; $('installAdminBtn').hidden = true; });
+  window.addEventListener('appinstalled', () => { $('installAdminBtn').hidden = true; notify('Painel instalado com sucesso.'); });
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   if (state.token) { showApp(); loadAll().catch(e => notify(e.message, true)); }
 })();
